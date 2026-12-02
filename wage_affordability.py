@@ -1,6 +1,6 @@
 """Minimum-wage and rental affordability analysis for CSE 163.
 
-Author: Rafay Farah
+Author: Rafay Farah, Hengnian Pan
 Run data_cleaning.py first to create the team's cleaned rental CSV files.
 """
 
@@ -60,11 +60,15 @@ def main() -> None:
     # Note: Seattle contract rents and NYC asking rents are not identical.
     # Plot the descriptive comparison without treating it as a causal result.
     fig = px.line(combined, x="year", y="rent_share_pct", color="city",
-                  markers=True,
+                  markers=True, text="rent_share_pct", template="plotly_white",
                   title="Reported Rent as a Share of Gross Minimum-Wage Pay",
                   labels={"year": "Year",
                           "rent_share_pct": "Rent / gross income (%)",
                           "city": "City"})
+    fig.update_traces(texttemplate="%{y:.1f}%", textposition="top center",
+                      textfont_size=16, marker_size=9, line_width=3)
+    fig.update_layout(font_size=18, title_font_size=24, xaxis_dtick=1,
+                      height=560, legend=dict(orientation="h", y=-0.18))
     fig.write_html("rent_affordability.html")
 
     # Plot the distribution of yearly rent by area.
@@ -87,13 +91,21 @@ def main() -> None:
     nyc_area = nyc_area.groupby(["Year", "areaName"], as_index=False).mean()
 
     fig2 = go.Figure()
-    fig2.add_trace(go.Box(x=nyc_area['Year'],
-                          y=nyc_area['Rental_Price'], name='New York City'))
-    fig2.add_trace(go.Box(x=sea_area['year'],
-                          y=sea_area['rental_price_unit'], name='Seattle'))
+    for data, year, rent, city, offset, in [
+            (nyc_area, "Year", "Rental_Price", "New York City", -0.2),
+            (sea_area, "year", "rental_price_unit", "Seattle", 0.2)]:
+        fig2.add_box(x=data[year] + offset, y=data[rent], name=city,
+                     width=0.32, boxpoints="outliers", xhoverformat=".0f")
+        medians = data.groupby(year)[rent].median()
+        fig2.add_scatter(x=medians.index + offset, y=medians, mode="text",
+                         texttemplate="$%{y:,.0f}",
+                         textposition="top center", textfont=dict(size=15),
+                         showlegend=False, hoverinfo="skip")
     fig2.update_layout(boxmode="group", boxgap=0.45, boxgroupgap=0.45,
                        title="Rental Price Distribution Over Years",
-                       xaxis_title="Year", yaxis_title="Rental Price")
+                       xaxis_title="Year", yaxis_title="Rental Price",
+                       template="plotly_white", font_size=18,
+                       title_font_size=24)
     fig2.write_html("rent_boxplot.html")
 
 
